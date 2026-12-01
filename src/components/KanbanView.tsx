@@ -466,8 +466,16 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
     if (s.includes('kombi')) {
       return { modelName: 'Kombi', iconType: 'kombi' }
     }
-    if (s.includes('jumpy') || s.includes('expert') || s.includes('scudo')) {
+    const k0Matches = [
+      s.includes('jumpy') ? 'Jumpy' : null,
+      s.includes('expert') ? 'Expert' : null,
+      s.includes('scudo') ? 'Scudo' : null,
+    ].filter(Boolean) as string[]
+    if (k0Matches.length > 1) {
       return { modelName: 'Jumpy/Expert/Scudo', iconType: 'medium_van' }
+    }
+    if (k0Matches.length === 1) {
+      return { modelName: k0Matches[0], iconType: 'medium_van' }
     }
     if (s.includes('ducato') || s.includes('boxer') || s.includes('jumper')) {
       return { modelName: 'Ducato', iconType: 'large_van' }

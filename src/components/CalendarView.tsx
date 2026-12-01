@@ -91,9 +91,13 @@ const cleanVehicleName = (modelStr?: string) => {
   if (s.includes('daily')) return { modelName: 'Iveco Daily', iconType: 'large_van' }
   if (s.includes('transit')) return { modelName: 'Transit', iconType: 'large_van' }
   if (s.includes('sprinter')) return { modelName: 'Sprinter', iconType: 'large_van' }
-  if (s.includes('scudo')) return { modelName: 'Scudo', iconType: 'medium_van' }
-  if (s.includes('expert')) return { modelName: 'Expert', iconType: 'medium_van' }
-  if (s.includes('jumpy')) return { modelName: 'Jumpy', iconType: 'medium_van' }
+  const k0Matches = [
+    s.includes('jumpy') ? 'Jumpy' : null,
+    s.includes('expert') ? 'Expert' : null,
+    s.includes('scudo') ? 'Scudo' : null,
+  ].filter(Boolean) as string[]
+  if (k0Matches.length > 1) return { modelName: 'Jumpy / Expert / Scudo', iconType: 'medium_van' }
+  if (k0Matches.length === 1) return { modelName: k0Matches[0], iconType: 'medium_van' }
   if (s.includes('fiorino')) return { modelName: 'Fiorino', iconType: 'small_van' }
   if (s.includes('kangoo')) return { modelName: 'Kangoo', iconType: 'small_van' }
   if (s.includes('doblo') || s.includes('doblò')) return { modelName: 'Doblò', iconType: 'small_van' }

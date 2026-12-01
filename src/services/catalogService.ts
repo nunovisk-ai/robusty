@@ -38,6 +38,7 @@ export interface ProductInput {
   name: string
   category: ProductCategory
   compatible_vehicle_id?: string
+  compatible_vehicle_ids?: string[]
   model_version?: string
   dimensions?: string
   weight_kg?: number
@@ -49,6 +50,35 @@ export interface ProductInput {
   is_active?: boolean
 }
 
+export function getProductVehicleIds(product: Pick<Product, 'compatible_vehicle_id' | 'compatible_vehicle_ids'>): string[] {
+  if (Array.isArray(product.compatible_vehicle_ids) && product.compatible_vehicle_ids.length > 0) {
+    return Array.from(new Set(product.compatible_vehicle_ids.map((id) => id.trim()).filter(Boolean)))
+  }
+  if (product.compatible_vehicle_id?.trim()) {
+    return [product.compatible_vehicle_id.trim()]
+  }
+  return []
+}
+
+export function isProductCompatibleWithVehicle(
+  product: Pick<Product, 'compatible_vehicle_id' | 'compatible_vehicle_ids'>,
+  vehicleId?: string | null
+): boolean {
+  if (!vehicleId || vehicleId === 'all') return true
+  const ids = getProductVehicleIds(product)
+  if (ids.length === 0) return true // Universal product
+  return ids.includes(vehicleId)
+}
+
+export function getProductCompatibleVehicles(
+  product: Pick<Product, 'compatible_vehicle_id' | 'compatible_vehicle_ids'>,
+  vehicles: Vehicle[]
+): Vehicle[] {
+  const ids = getProductVehicleIds(product)
+  if (ids.length === 0) return []
+  return vehicles.filter((v) => ids.includes(v.id))
+}
+
 function normalizeProduct(
   raw: Partial<Product> & { id: string; name: string; category: ProductCategory }
 ): Product {
@@ -57,12 +87,26 @@ function normalizeProduct(
       ? Number(raw.weight_kg)
       : undefined
 
+  const normalizedVehicleIds = Array.isArray(raw.compatible_vehicle_ids)
+    ? Array.from(new Set(raw.compatible_vehicle_ids.map((v) => String(v).trim()).filter(Boolean)))
+    : undefined
+
+  const primaryVehicleId =
+    raw.compatible_vehicle_id?.trim() ||
+    (normalizedVehicleIds && normalizedVehicleIds.length > 0 ? normalizedVehicleIds[0] : undefined)
+
   return {
     id: raw.id,
     sku: raw.sku?.trim() || undefined,
     name: raw.name.trim(),
     category: raw.category,
-    compatible_vehicle_id: raw.compatible_vehicle_id?.trim() || undefined,
+    compatible_vehicle_id: primaryVehicleId,
+    compatible_vehicle_ids:
+      normalizedVehicleIds && normalizedVehicleIds.length > 0
+        ? normalizedVehicleIds
+        : primaryVehicleId
+        ? [primaryVehicleId]
+        : undefined,
     model_version: raw.model_version?.trim() || undefined,
     dimensions: raw.dimensions?.trim() || undefined,
     weight_kg: weightVal,
@@ -94,8 +138,10 @@ export async function fetchProducts(vehicleId?: string): Promise<Product[]> {
   let query = supabase.from('products').select('*').eq('is_active', true)
 
   if (vehicleId) {
-    // Products specific to vehicle or universal (compatible_vehicle_id is null)
-    query = query.or(`compatible_vehicle_id.eq.${vehicleId},compatible_vehicle_id.is.null`)
+    // Products matching vehicle via array or legacy single FK, or universal (both null)
+    query = query.or(
+      `compatible_vehicle_ids.cs.{${vehicleId}},compatible_vehicle_id.eq.${vehicleId},and(compatible_vehicle_id.is.null,compatible_vehicle_ids.is.null)`
+    )
   }
 
   const { data, error } = await query
@@ -110,11 +156,18 @@ export async function fetchProducts(vehicleId?: string): Promise<Product[]> {
 }
 
 export async function createProduct(input: ProductInput): Promise<Product> {
+  const cleanVehicleIds = Array.isArray(input.compatible_vehicle_ids)
+    ? Array.from(new Set(input.compatible_vehicle_ids.map((id) => id.trim()).filter(Boolean)))
+    : input.compatible_vehicle_id?.trim()
+    ? [input.compatible_vehicle_id.trim()]
+    : []
+
   const row = {
     sku: input.sku?.trim().toUpperCase() || null,
     name: input.name.trim(),
     category: input.category,
-    compatible_vehicle_id: input.compatible_vehicle_id?.trim() || null,
+    compatible_vehicle_id: cleanVehicleIds[0] || null,
+    compatible_vehicle_ids: cleanVehicleIds.length > 0 ? cleanVehicleIds : null,
     model_version: input.model_version?.trim() || null,
     dimensions: input.dimensions?.trim() || null,
     weight_kg: input.weight_kg !== undefined && input.weight_kg > 0 ? input.weight_kg : null,
@@ -147,11 +200,18 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 }
 
 export async function updateProduct(id: string, input: ProductInput): Promise<Product> {
+  const cleanVehicleIds = Array.isArray(input.compatible_vehicle_ids)
+    ? Array.from(new Set(input.compatible_vehicle_ids.map((v) => v.trim()).filter(Boolean)))
+    : input.compatible_vehicle_id?.trim()
+    ? [input.compatible_vehicle_id.trim()]
+    : []
+
   const payload = {
     sku: input.sku?.trim().toUpperCase() || null,
     name: input.name.trim(),
     category: input.category,
-    compatible_vehicle_id: input.compatible_vehicle_id?.trim() || null,
+    compatible_vehicle_id: cleanVehicleIds[0] || null,
+    compatible_vehicle_ids: cleanVehicleIds.length > 0 ? cleanVehicleIds : null,
     model_version: input.model_version?.trim() || null,
     dimensions: input.dimensions?.trim() || null,
     weight_kg: input.weight_kg !== undefined && input.weight_kg > 0 ? input.weight_kg : null,

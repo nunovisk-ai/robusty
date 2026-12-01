@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import type { Product, ProductCategory, Vehicle } from '../types'
-import { PRODUCT_CATEGORIES, type ProductInput } from '../services/catalogService'
+import {
+  PRODUCT_CATEGORIES,
+  getProductVehicleIds,
+  type ProductInput,
+} from '../services/catalogService'
 import {
   X,
   PackagePlus,
@@ -11,6 +15,7 @@ import {
   Tag,
   AlertCircle,
   Sparkles,
+  Check,
 } from 'lucide-react'
 
 interface ProductFormModalProps {
@@ -63,13 +68,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [name, setName] = useState(product?.name || '')
   const [sku, setSku] = useState(product?.sku || '')
   const [category, setCategory] = useState<ProductCategory>(product?.category || 'bagageiro')
-  const [vehicleId, setVehicleId] = useState<string>(
-    product
-      ? product.compatible_vehicle_id || ''
-      : defaultVehicleId && defaultVehicleId !== 'all'
-      ? defaultVehicleId
-      : ''
-  )
+  const [vehicleIds, setVehicleIds] = useState<string[]>(() => {
+    if (product) {
+      const ids = getProductVehicleIds(product)
+      const activeIds = new Set(vehicles.map((v) => v.id))
+      return ids.filter((id) => activeIds.has(id))
+    }
+    return defaultVehicleId && defaultVehicleId !== 'all' ? [defaultVehicleId] : []
+  })
   const [modelVersion, setModelVersion] = useState(product?.model_version || '')
   const [dimensions, setDimensions] = useState(product?.dimensions || '')
   const [weightInput, setWeightInput] = useState(initialWeight)
@@ -97,9 +103,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   }, [isOpen, saving, onClose])
 
   const selectedVehicle = useMemo(
-    () => vehicles.find((v) => v.id === vehicleId),
-    [vehicles, vehicleId]
+    () => (vehicleIds.length === 1 ? vehicles.find((v) => v.id === vehicleIds[0]) : undefined),
+    [vehicles, vehicleIds]
   )
+
+  const toggleVehicleId = (id: string) => {
+    setVehicleIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    )
+  }
 
   const parsedBase = parseDecimalInput(basePriceInput)
   const parsedInstall = parseDecimalInput(installationCostInput || '0')
@@ -151,7 +163,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       name: trimmedName,
       sku: trimmedSku || undefined,
       category,
-      compatible_vehicle_id: vehicleId || undefined,
+      compatible_vehicle_id: vehicleIds[0] || undefined,
+      compatible_vehicle_ids: vehicleIds.length > 0 ? vehicleIds : undefined,
       model_version: modelVersion.trim() || undefined,
       dimensions: dimensions.trim() || undefined,
       weight_kg: finalWeight,
@@ -273,7 +286,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
                     Categoria <span className="text-[#EA580C]">*</span>
@@ -292,21 +305,48 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Veículo Compatível
-                  </label>
-                  <select
-                    value={vehicleId}
-                    onChange={(e) => setVehicleId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-[#EA580C] focus:ring-2 focus:ring-[#EA580C]/10 transition-all font-semibold cursor-pointer"
-                  >
-                    <option value="">Universal / Todos os Veículos</option>
-                    {vehicles.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.model}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Veículos Compatíveis
+                    </label>
+                    <span className="text-[11px] text-slate-400 font-medium">
+                      {vehicleIds.length === 0
+                        ? 'Universal (todos os veículos)'
+                        : `${vehicleIds.length} ${vehicleIds.length === 1 ? 'veículo selecionado' : 'veículos selecionados'}`}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <button
+                      type="button"
+                      onClick={() => setVehicleIds([])}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all border cursor-pointer flex items-center gap-1 ${
+                        vehicleIds.length === 0
+                          ? 'bg-[#EA580C] text-white border-[#EA580C] shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {vehicleIds.length === 0 && <Check className="w-3 h-3" />}
+                      <span>Universal / Todos</span>
+                    </button>
+                    {vehicles.map((v) => {
+                      const isChecked = vehicleIds.includes(v.id)
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => toggleVehicleId(v.id)}
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all border cursor-pointer flex items-center gap-1 ${
+                            isChecked
+                              ? 'bg-[#FFF3EA] text-[#EA580C] border-[#EA580C] shadow-2xs'
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {isChecked && <Check className="w-3 h-3" />}
+                          <span>{v.model}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 

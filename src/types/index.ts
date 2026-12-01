@@ -72,6 +72,7 @@ export interface Product {
   name: string
   category: ProductCategory
   compatible_vehicle_id?: string
+  compatible_vehicle_ids?: string[]
   model_version?: string
   dimensions?: string
   weight_kg?: number

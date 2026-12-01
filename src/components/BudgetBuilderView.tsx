@@ -18,7 +18,13 @@ import type {
   PaymentSplit,
   CashPaymentSubtype
 } from '../types'
-import { fetchVehicles, fetchProducts, calculateBudget, getMaxDiscountForPaymentMethod } from '../services/catalogService'
+import {
+  fetchVehicles,
+  fetchProducts,
+  calculateBudget,
+  getMaxDiscountForPaymentMethod,
+  isProductCompatibleWithVehicle,
+} from '../services/catalogService'
 import { lookupCep } from '../services/cepService'
 import { lookupCnpj } from '../services/cnpjService'
 import { CustomDatePicker } from './CustomDatePicker'
@@ -606,9 +612,7 @@ export const BudgetBuilderView: React.FC<BudgetBuilderViewProps> = ({
   // Compatible products for vehicle (se nenhum veículo estiver selecionado, exibe todos os produtos)
   const compatibleProducts = useMemo(() => {
     if (!selectedVehicleId) return allProducts
-    return allProducts.filter(
-      (p) => !p.compatible_vehicle_id || p.compatible_vehicle_id === selectedVehicleId
-    )
+    return allProducts.filter((p) => isProductCompatibleWithVehicle(p, selectedVehicleId))
   }, [allProducts, selectedVehicleId])
 
   // Filtragem rápida por categoria e busca dinâmica em tempo real
@@ -2568,7 +2572,11 @@ export const BudgetBuilderView: React.FC<BudgetBuilderViewProps> = ({
                               setItems([])
                             } else {
                               setSelectedVehicleId(v.id)
-                              setItems([])
+                              setItems((prev) =>
+                                prev.filter((item) =>
+                                  isProductCompatibleWithVehicle(item.product, v.id)
+                                )
+                              )
                             }
                           }}
                           className={`px-4 py-2.5 rounded-xl border flex items-center gap-2 transition-all cursor-pointer ${

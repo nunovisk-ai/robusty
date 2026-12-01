@@ -1,6 +1,10 @@
 import React, { useEffect } from 'react'
 import type { Product, Vehicle } from '../types'
-import { getCategoryLabel, formatWeightKg } from '../services/catalogService'
+import {
+  getCategoryLabel,
+  formatWeightKg,
+  getProductCompatibleVehicles,
+} from '../services/catalogService'
 import { formatCurrency } from '../utils/formatters'
 import {
   X,
@@ -42,7 +46,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   if (!product) return null
 
-  const vehicle = vehicles.find((v) => v.id === product.compatible_vehicle_id)
+  const compatibleVehicles = getProductCompatibleVehicles(product, vehicles)
   const weightFormatted = formatWeightKg(product.weight_kg)
 
   return (
@@ -67,7 +71,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF3EA] text-[#EA580C] border border-[#FED7AA]/70">
                 {getCategoryLabel(product.category)}
               </span>
-              {!vehicle && (
+              {compatibleVehicles.length === 0 && (
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
                   Universal
                 </span>
@@ -108,14 +112,21 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Veículo Compatível
+                  {compatibleVehicles.length > 1 ? 'Veículos Compatíveis' : 'Veículo Compatível'}
                 </span>
                 <p className="text-xs font-bold text-slate-900 mt-0.5">
-                  {vehicle ? vehicle.model : 'Universal / Todos os Veículos'}
+                  {compatibleVehicles.length > 0
+                    ? compatibleVehicles.map((v) => v.model).join(' / ')
+                    : 'Universal / Todos os Veículos'}
                 </p>
-                {vehicle && (vehicle.make || vehicle.year_range) && (
+                {compatibleVehicles.length === 1 && (compatibleVehicles[0].make || compatibleVehicles[0].year_range) && (
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {[vehicle.make, vehicle.year_range].filter(Boolean).join(' • ')}
+                    {[compatibleVehicles[0].make, compatibleVehicles[0].year_range].filter(Boolean).join(' • ')}
+                  </p>
+                )}
+                {compatibleVehicles.length > 1 && (
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {compatibleVehicles.map((v) => v.make).filter(Boolean).join(' • ')}
                   </p>
                 )}
               </div>
@@ -178,14 +189,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           )}
 
           {/* Vehicle Technical Note */}
-          {vehicle?.notes && (
+          {compatibleVehicles.length > 0 && compatibleVehicles[0].notes && (
             <div className="p-3.5 rounded-2xl bg-[#FFF8F3] border border-[#FED7AA] flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-[#EA580C] shrink-0 mt-0.5" />
               <div className="text-xs text-[#9A3412]">
                 <span className="font-bold text-[#7C2D12] block mb-0.5">
-                  Nota Técnica ({vehicle.model}):
+                  Nota Técnica ({compatibleVehicles.map((v) => v.model).join(' / ')}):
                 </span>
-                {vehicle.notes}
+                {compatibleVehicles[0].notes}
               </div>
             </div>
           )}

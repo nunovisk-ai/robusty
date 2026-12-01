@@ -9,6 +9,8 @@ import {
   PRODUCT_CATEGORIES,
   getCategoryLabel,
   formatWeightKg,
+  isProductCompatibleWithVehicle,
+  getProductCompatibleVehicles,
   type ProductInput,
 } from '../services/catalogService'
 import { formatCurrency } from '../utils/formatters'
@@ -140,7 +142,7 @@ export const CatalogView: React.FC = () => {
 
   const filteredProducts = products.filter((p) => {
     if (selectedVehicleId !== 'all') {
-      const matchVehicle = p.compatible_vehicle_id === selectedVehicleId || !p.compatible_vehicle_id
+      const matchVehicle = isProductCompatibleWithVehicle(p, selectedVehicleId)
       if (!matchVehicle) return false
     }
 
@@ -150,12 +152,14 @@ export const CatalogView: React.FC = () => {
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase()
-      const vehicleModel = vehicles.find((v) => v.id === p.compatible_vehicle_id)?.model || ''
+      const vehicleModels = getProductCompatibleVehicles(p, vehicles)
+        .map((v) => `${v.make} ${v.model}`)
+        .join(' ')
       const matchName = p.name.toLowerCase().includes(q)
       const matchSku = p.sku?.toLowerCase().includes(q)
       const matchDesc = p.description?.toLowerCase().includes(q)
       const matchDim = p.dimensions?.toLowerCase().includes(q)
-      const matchVehicleName = vehicleModel.toLowerCase().includes(q)
+      const matchVehicleName = vehicleModels.toLowerCase().includes(q)
       if (!matchName && !matchSku && !matchDesc && !matchDim && !matchVehicleName) return false
     }
 
@@ -424,7 +428,7 @@ export const CatalogView: React.FC = () => {
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {paginatedProducts.map((p) => {
-              const vehicle = vehicles.find((v) => v.id === p.compatible_vehicle_id)
+              const compatibleVehicles = getProductCompatibleVehicles(p, vehicles)
               const weightFormatted = formatWeightKg(p.weight_kg)
 
               return (
@@ -458,9 +462,11 @@ export const CatalogView: React.FC = () => {
                     <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mb-2 font-medium">
                       <Layers className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span>
-                        Veículo:{' '}
+                        {compatibleVehicles.length > 1 ? 'Veículos: ' : 'Veículo: '}
                         <strong className="text-slate-800 font-bold">
-                          {vehicle ? vehicle.model : 'Universal / Todos'}
+                          {compatibleVehicles.length > 0
+                            ? compatibleVehicles.map((v) => v.model).join(' / ')
+                            : 'Universal / Todos'}
                         </strong>
                       </span>
                     </div>
