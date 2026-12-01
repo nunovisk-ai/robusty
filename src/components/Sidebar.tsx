@@ -6,17 +6,20 @@ import {
   X,
   Filter,
   LogOut,
-  ArchiveX
+  ArchiveX,
+  Factory
 } from 'lucide-react'
 import type { CurrentUser } from './LoginView'
 
-export type ActiveTab = 'kanban' | 'budget' | 'catalog' | 'orders' | 'lost_opportunities' | 'calendar' | 'settings'
+export type ActiveTab = 'kanban' | 'budget' | 'catalog' | 'orders' | 'production' | 'lost_opportunities' | 'calendar' | 'settings'
 
 interface SidebarProps {
   activeTab: ActiveTab
   setActiveTab: (tab: ActiveTab) => void
   leadCount: number
   orderCount: number
+  productionCount?: number
+  productionAlertCount?: number
   lostCount?: number
   isMobileOpen: boolean
   setIsMobileOpen: (open: boolean) => void
@@ -29,6 +32,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab, 
   leadCount,
   orderCount,
+  productionCount = 0,
+  productionAlertCount = 0,
   lostCount = 0,
   isMobileOpen,
   setIsMobileOpen,
@@ -40,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     label: string
     icon: React.ReactNode
     badge?: number
+    badgeAlert?: boolean
   }
 
   const navItems: NavItem[] = [
@@ -54,6 +60,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Pedidos & Coleta',
       icon: <Truck className="w-5 h-5" />,
       badge: orderCount > 0 ? orderCount : undefined,
+    },
+    {
+      id: 'production' as ActiveTab,
+      label: 'Lista de Produção',
+      icon: <Factory className="w-5 h-5" />,
+      badge: productionAlertCount > 0 ? productionAlertCount : productionCount > 0 ? productionCount : undefined,
+      badgeAlert: productionAlertCount > 0,
     },
     {
       id: 'lost_opportunities' as ActiveTab,
@@ -119,9 +132,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </span>
                 </div>
                 {item.badge !== undefined && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                  }`}>
+                  <span
+                    title={
+                      item.badgeAlert
+                        ? `${item.badge} pedido(s) em alerta de produção (≤ 5 dias ou atrasado)`
+                        : undefined
+                    }
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive
+                        ? 'bg-white/25 text-white'
+                        : item.badgeAlert
+                        ? 'bg-rose-500 text-white animate-pulse'
+                        : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}

@@ -207,6 +207,7 @@ function mapOpportunityRow(row: any): Opportunity {
     comments: Array.isArray(row.comments) ? row.comments : [],
     history: Array.isArray(row.history) ? row.history : [],
     tasks: Array.isArray(row.tasks) ? row.tasks : [],
+    lead_date: row.lead_date || undefined,
     created_at: row.created_at,
     updated_at: row.updated_at,
   }
@@ -406,6 +407,7 @@ export interface SaveOpportunityPayload {
   lostReason?: string
   lostReasonDetails?: string
   closedAt?: string
+  leadDate?: string
 }
 
 async function executeWithSchemaFallback<T = any>(
@@ -734,6 +736,7 @@ export async function saveOpportunityToSupabase(
     lost_reason: payload.lostReason ?? null,
     lost_reason_details: payload.lostReasonDetails ?? null,
     closed_at: payload.closedAt ?? null,
+    ...(payload.leadDate ? { lead_date: payload.leadDate } : {}),
     updated_at: now,
   }
 
@@ -1239,6 +1242,11 @@ export async function updateOrderStatusInSupabase(
         .from('appointments')
         .update({ status: 'concluido', updated_at: now })
         .eq('opportunity_id', opportunityId)
+    } else {
+      await supabase
+        .from('opportunities')
+        .update({ stage: 'venda_ganha', updated_at: now })
+        .eq('id', opportunityId)
     }
   }
 }

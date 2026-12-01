@@ -8,7 +8,9 @@ import { KanbanView } from './components/KanbanView'
 import { CalendarView } from './components/CalendarView'
 import { SettingsView } from './components/SettingsView'
 import { LostOpportunitiesView } from './components/LostOpportunitiesView'
+import { ProductionView } from './components/ProductionView'
 import { LoginView, type CurrentUser } from './components/LoginView'
+import { getActiveProductionItems, getLocalTodayStr } from './utils/productionQueue'
 import {
   KanbanSkeleton,
   CalendarSkeleton,
@@ -91,6 +93,16 @@ export function App() {
   const lostOpportunitiesCount = useMemo(() => {
     return opportunities.filter((o) => o.stage === 'venda_perdida').length
   }, [opportunities])
+
+  const [todayLocalStr] = useState(() => getLocalTodayStr())
+
+  const productionItems = useMemo(() => {
+    return getActiveProductionItems(orders, opportunities, todayLocalStr)
+  }, [orders, opportunities, todayLocalStr])
+
+  const productionAlertCount = useMemo(() => {
+    return productionItems.filter((item) => item.isAlert).length
+  }, [productionItems])
 
   const loadCrmData = useCallback(async () => {
     setIsLoadingCrm(true)
@@ -198,6 +210,8 @@ export function App() {
     const targetReturnTab =
       activeTab === 'budget'
         ? returnTab
+        : activeTab === 'production'
+        ? 'production'
         : activeTab === 'orders' || (activeTab !== 'kanban' && isOppAnOrder)
         ? 'orders'
         : activeTab
@@ -342,7 +356,7 @@ export function App() {
             : opp
         )
       )
-    } else if (nextSt === 'pedido_concluido') {
+    } else {
       setOpportunities((prev) =>
         prev.map((opp) =>
           opp.id === targetOrder.opportunity_id || opp.order_number === targetOrder.order_number
@@ -457,6 +471,7 @@ export function App() {
         history: data.history ?? existingOpp?.history ?? [],
         tasks: data.tasks ?? existingOpp?.tasks ?? [],
         notes: existingOpp?.notes,
+        leadDate: data.leadDate ?? existingOpp?.lead_date,
       })
 
       setOpportunities((prev) => {
@@ -554,6 +569,7 @@ export function App() {
         history: data.history ?? existingOpp?.history ?? [],
         tasks: data.tasks ?? existingOpp?.tasks ?? [],
         notes: existingOpp?.notes,
+        leadDate: data.leadDate ?? existingOpp?.lead_date,
       })
 
       await upsertOrderInSupabase(savedOpp)
@@ -602,6 +618,16 @@ export function App() {
       const authorName = currentUser?.name || 'Equipe'
       const updated = await closeOpportunityInSupabase(oppId, reason, details, authorName)
       setOpportunities((prev) => prev.map((o) => (o.id === oppId ? updated : o)))
+      setOrders((prev) =>
+        prev.map((ord) =>
+          ord.opportunity_id === oppId ? { ...ord, status: 'pedido_cancelado' } : ord
+        )
+      )
+      setAppointments((prev) =>
+        prev.map((apt) =>
+          apt.opportunity_id === oppId ? { ...apt, status: 'cancelado' } : apt
+        )
+      )
       if (editingOpportunity?.id === oppId) {
         setEditingOpportunity(null)
       }
@@ -840,6 +866,8 @@ export function App() {
         }}
         leadCount={opportunities.filter((o) => o.stage !== 'venda_ganha' && o.stage !== 'venda_perdida').length}
         orderCount={orders.filter((o) => o.status !== 'pedido_concluido' && o.status !== 'pedido_cancelado').length || orders.length}
+        productionCount={productionItems.length}
+        productionAlertCount={productionAlertCount}
         lostCount={lostOpportunitiesCount}
         isMobileOpen={isMobileSidebarOpen}
         setIsMobileOpen={setIsMobileSidebarOpen}
@@ -856,7 +884,14 @@ export function App() {
           currentUser={currentUser}
           onLogout={handleLogout}
           opportunities={opportunities}
+          orders={orders}
           onSelectOpportunity={handleSelectOpportunityToEdit}
+          onOpenProduction={() => {
+            setEditingOpportunity(null)
+            setCalendarViewingAppointment(null)
+            setReturnTab('production')
+            setActiveTab('production')
+          }}
           onToggleTask={handleToggleTask}
         />
 
@@ -901,7 +936,7 @@ export function App() {
         <main className={`flex-1 w-full ${(activeTab === 'kanban' || activeTab === 'orders') ? 'p-3 sm:px-6 sm:py-3 flex flex-col min-h-0 overflow-hidden max-w-full' : 'p-4 sm:p-6 sm:py-8 max-w-7xl mx-auto'}`}>
           {isLoadingCrm && activeTab !== 'catalog' && activeTab !== 'settings' ? (
             <>
-              {(activeTab === 'kanban' || activeTab === 'orders') && <KanbanSkeleton />}
+              {(activeTab === 'kanban' || activeTab === 'orders' || activeTab === 'production') && <KanbanSkeleton />}
               {activeTab === 'calendar' && <CalendarSkeleton />}
               {activeTab === 'budget' && <BudgetSkeleton />}
             </>
@@ -937,7 +972,7 @@ export function App() {
                   existingAppointments={appointments}
                   currentUser={currentUser}
                   calendarReadOnly={Boolean(calendarViewingAppointment)}
-                  pipelineMode={returnTab === 'orders' ? 'pedidos' : 'vendas'}
+                  pipelineMode={returnTab === 'orders' || returnTab === 'production' ? 'pedidos' : 'vendas'}
                   activeAppointment={
                     calendarViewingAppointment
                       ? appointments.find((a) => a.id === calendarViewingAppointment.id) || calendarViewingAppointment
@@ -975,6 +1010,15 @@ export function App() {
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onConvertToOrder={handleConvertToOrder}
                   onSelectOpportunity={handleSelectOpportunityToEdit}
+                />
+              )}
+
+              {activeTab === 'production' && (
+                <ProductionView
+                  orders={orders}
+                  opportunities={opportunities}
+                  onSelectOpportunity={handleSelectOpportunityToEdit}
+                  onUpdateOrderStatus={handleUpdateOrderStatus}
                 />
               )}
 

@@ -415,6 +415,22 @@ export const BudgetBuilderView: React.FC<BudgetBuilderViewProps> = ({
     return 'whatsapp'
   })
 
+  // Data de Entrada do Lead (permite datas retroativas para cadastro de clientes antigos)
+  const [leadDate, setLeadDate] = useState<string>(() => {
+    if (initialOpportunity?.lead_date && /^\d{4}-\d{2}-\d{2}$/.test(initialOpportunity.lead_date)) {
+      return initialOpportunity.lead_date
+    }
+    const base = initialOpportunity?.created_at ? new Date(initialOpportunity.created_at) : new Date()
+    if (!isNaN(base.getTime())) {
+      const y = base.getFullYear()
+      const m = String(base.getMonth() + 1).padStart(2, '0')
+      const d = String(base.getDate()).padStart(2, '0')
+      return `${y}-${m}-${d}`
+    }
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  })
+
   // Cor / Acabamento do Pedido (vazio por padrão)
   const [productColor, setProductColor] = useState<string>(() => {
     const raw = initialOpportunity?.product_color?.trim() || ''
@@ -907,6 +923,7 @@ export const BudgetBuilderView: React.FC<BudgetBuilderViewProps> = ({
       facebookUrl: facebookUrl.trim() || undefined,
       websiteUrl: websiteUrl.trim() || undefined,
       leadOrigin: mappedOrigin as LeadOrigin,
+      leadDate: leadDate || undefined,
       vehicle: selectedVehicle,
       vehicleId: selectedVehicle?.id,
       vehicleModel: selectedVehicle ? getCleanVehicleModel(selectedVehicle.model) : 'Utilitário',
@@ -2353,9 +2370,10 @@ export const BudgetBuilderView: React.FC<BudgetBuilderViewProps> = ({
                   </div>
                 )}
 
-                {/* Origem do Lead: WhatsApp, Instagram, Facebook, Manual, Site */}
-                <div className="pt-2 border-t border-slate-100">
-                    <label className="text-xs font-bold text-slate-600 block mb-1">Origem do Lead:</label>
+                {/* Origem do Lead + Data de Entrada (permite datas retroativas) */}
+                <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                  <div>
+                    <label className="text-xs font-bold text-slate-600 block mb-1.5">Origem do Lead:</label>
                     <div className="grid grid-cols-5 gap-1.5">
                       <button
                         type="button"
@@ -2423,6 +2441,16 @@ export const BudgetBuilderView: React.FC<BudgetBuilderViewProps> = ({
                       </button>
                     </div>
                   </div>
+
+                  <div>
+                    <CustomDatePicker
+                      label="Data de Entrada do Lead:"
+                      value={leadDate}
+                      onChange={setLeadDate}
+                      placeholder="Selecione a data de contato"
+                    />
+                  </div>
+                </div>
                 </div>
 
               {/* Bloco 1.2: Redes Sociais & Presença Digital (Instagram, Facebook e Website) */}

@@ -246,6 +246,7 @@ export interface Opportunity {
   comments?: OpportunityComment[]
   history?: OpportunityHistoryEvent[]
   tasks?: OpportunityTask[]
+  lead_date?: string
   created_at: string
   updated_at: string
 }
