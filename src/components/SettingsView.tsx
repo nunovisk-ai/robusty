@@ -149,7 +149,27 @@ export const SettingsView: React.FC = () => {
             <h3 className="font-bold text-sm text-[#121212]">Usuários Autorizados & Responsabilidades</h3>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {/* Josemar Admin */}
+            <div className="p-4 rounded-2xl border border-slate-100 bg-[#F8F9FA] space-y-2 hover:border-[#FED7AA] hover:shadow-xs transition-all">
+              <div className="flex items-center justify-between">
+                <div className="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
+                  J
+                </div>
+                <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+                  Admin Geral
+                </span>
+              </div>
+              <div>
+                <div className="text-xs font-bold text-[#121212]">Josemar</div>
+                <div className="text-[11px] text-purple-600 font-bold truncate">josemardealtino@gmail.com</div>
+              </div>
+              <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
+                Administração geral, controle total do CRM, configurações e gestão de acessos.
+              </p>
+            </div>
+
             {/* Joao Ricardo */}
             <div className="p-4 rounded-2xl border border-slate-100 bg-[#F8F9FA] space-y-2 hover:border-[#FED7AA] hover:shadow-xs transition-all">
               <div className="flex items-center justify-between">

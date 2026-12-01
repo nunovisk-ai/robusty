@@ -22,11 +22,24 @@ export interface CurrentUser {
   avatarLetter: string
 }
 
-// Senha padrão oficial compartilhada entre os usuários autorizados
+// Senha padrão oficial compartilhada entre os operadores padrão
 export const DEFAULT_APP_PASSWORD = 'Robusty@2026'
 
-// 3 Usuários autorizados cadastrados oficialmente para a operação
+// Senhas personalizadas por usuário (sobrescreve a senha padrão compartilhada)
+const CUSTOM_USER_PASSWORDS: Record<string, string> = {
+  'josemardealtino@gmail.com': 'Nuno170293@',
+}
+
+// Usuários autorizados cadastrados oficialmente para a operação
 export const AUTHORIZED_USERS: CurrentUser[] = [
+  {
+    id: 'user-josemar-admin',
+    email: 'josemardealtino@gmail.com',
+    name: 'Josemar',
+    role: 'admin',
+    roleLabel: 'Administrador Geral',
+    avatarLetter: 'J',
+  },
   {
     id: 'user-joao-ricardo',
     email: 'joaoricardo@grupomixfer.com.br',
@@ -98,8 +111,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         return
       }
 
-      // 2. Verificar senha padrão oficial
-      if (password === DEFAULT_APP_PASSWORD) {
+      // 2. Verificar senha (personalizada do usuário ou senha padrão oficial)
+      const expectedPassword = CUSTOM_USER_PASSWORDS[normalizedEmail] ?? DEFAULT_APP_PASSWORD
+      if (password === expectedPassword) {
         setSuccessMessage(`Bem-vindo(a), ${matchedUser.name}! Carregando painel...`)
         setTimeout(() => {
           onLoginSuccess(matchedUser)
